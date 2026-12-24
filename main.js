@@ -67,8 +67,9 @@ async function pick(i){await godsReady();const t=GOD_TEX[i],[a,b,c]=await Promis
  stage.style.setProperty('--g',`rgb(${G.glow.map(v=>Math.round(v*255))})`)}
 
 /* ---------- 劇情 ---------- */
-function speak(s){s=s.replace(/([。？！])(?=.)/g,'$1\n');caption=s;capT=0;say.style.opacity=0;setTimeout(()=>{say.textContent=s;say.style.opacity=1},220)}
-function go(p){phase=p;pt=0;form.hidden=note.hidden=back.hidden=p!=='ask';who.hidden=p==='idle';$('copyright').hidden=p!=='idle';$('panel').hidden=p==='card'||p==='gift';$('gift').hidden=p!=='gift';$('sound').hidden=p==='gift';for(const b of packBtn)b.style.display=p==='idle'?'':'none'}
+function speak(s){if(phase!=='idle')s=s.replace(/([。？！])(?=.)/g,'$1\n'); // 選單畫面的提示固定一行，才不會壓到標籤
+ caption=s;capT=0;say.style.opacity=0;setTimeout(()=>{say.textContent=s;say.style.opacity=1},220)}
+function go(p){phase=p;pt=0;form.hidden=note.hidden=back.hidden=p!=='ask';who.hidden=p==='idle';$('copyright').hidden=p!=='idle';$('panel').classList.toggle('idle',p==='idle');$('panel').hidden=p==='card'||p==='gift';$('gift').hidden=p!=='gift';$('sound').hidden=p==='gift';for(const b of packBtn)b.style.display=p==='idle'?'':'none'}
 async function summon(i){if(phase!=='idle'||busy)return;busy=true;audio();speak('煙起，神明將至……');try{await pick(i)}catch(e){busy=false;speak('圖片沒有載入成功，請再點一次');return}
  busy=false;godT=0;who.textContent=G.name;wish.placeholder=G.hint;go('rise');try{document.fonts?.load(`700 40px ${blessingVideo.FONT}`,prayTitle())}catch(e){} // 標題字型先載好，封面第一格才不會是備用字體
  if(ac){godMusic.gong();godMusic.whoosh(5);godMusic.start(i,ac.currentTime+1.4)}}
