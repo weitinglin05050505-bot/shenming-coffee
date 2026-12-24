@@ -8,7 +8,10 @@ const supported=()=>typeof MediaRecorder!=='undefined'&&!!recCanvas.captureStrea
 // 中文逐字換行，標點不放行首
 function wrap(c,text,maxW){const out=[];for(const part of text.split('\n')){let line='';for(const ch of part){if(line&&c.measureText(line+ch).width>maxW&&!'，。？！、～…'.includes(ch)){out.push(line);line=ch}else line+=ch}out.push(line)}return out}
 // 平均分配每行字數，避免最後一行只剩一兩個字
-function balance(c,text,maxW){const n=wrap(c,text,maxW).length;let w=maxW;while(w>120&&wrap(c,text,w-12).length===n)w-=12;return wrap(c,text,w)}
+function balance(c,text,maxW){const n=wrap(c,text,maxW).length;if(n===1)return[text];
+ // 能在標點後換行就優先，不把一個詞切成兩半
+ const parts=text.split(/(?<=[，。？！、；,!?])/);if(parts.length>1){const out=[];for(const p of parts){const l=out.length-1;if(l>=0&&parts.length>n&&c.measureText(out[l]+p).width<=maxW)out[l]+=p;else out.push(p)}if(out.length<=n&&out.every(p=>c.measureText(p).width<=maxW))return out}
+ let w=maxW;while(w>120&&wrap(c,text,w-12).length===n)w-=12;return wrap(c,text,w)}
 function lines(c,arr,x,y,lh){arr.forEach((s,i)=>c.fillText(s,x,y+i*lh))}
 // 上方標題匾額：收到的人看封面就知道是誰替他祈求
 function drawTitle(c,text,a){c.save();c.globalAlpha=a;c.textAlign='center';c.textBaseline='middle';let fs=56;do{c.font=`700 ${fs}px ${FONT}`;fs-=2}while(c.measureText(text).width>600);
@@ -18,13 +21,17 @@ function drawTitle(c,text,a){c.save();c.globalAlpha=a;c.textAlign='center';c.tex
 function drawCard(c,w,h,a,info){if(a<=0)return;const u=w/720;c.save();c.globalAlpha=a;c.textAlign='center';c.textBaseline='middle';
  c.font=`700 ${44*u}px ${FONT}`;const wish=wrap(c,info.wish,560*u);const ws=wish.length>3?36:44;c.font=`700 ${ws*u}px ${FONT}`;const wl=balance(c,info.wish,570*u);
  c.font=`400 ${27*u}px ${FONT}`;const rl=info.reply.split(/(?<=[。？！])/).flatMap(s=>balance(c,s,570*u));
- const H=(70+44+wl.length*ws*1.35+26+rl.length*40+112)*u,x=40*u,W=w-80*u,y=h-H-44*u+(1-a)*40*u;
+ const H=(70+44+wl.length*ws*1.35+26+rl.length*40+(info.qr?196:112))*u,x=40*u,W=w-80*u,y=h-H-44*u+(1-a)*40*u;
  c.shadowColor='#000a';c.shadowBlur=40*u;c.fillStyle='#8f2b20';c.beginPath();c.roundRect?c.roundRect(x,y,W,H,18*u):c.rect(x,y,W,H);c.fill();c.shadowBlur=0;
  c.strokeStyle='#f0c878';c.lineWidth=3*u;c.strokeRect(x+14*u,y+14*u,W-28*u,H-28*u);c.lineWidth=1.2*u;c.strokeRect(x+22*u,y+22*u,W-44*u,H-44*u);
  let q=y+66*u;c.fillStyle='#f6d48c';c.font=`700 ${31*u}px ${FONT}`;c.fillText(info.god+'的祝福',w/2,q);q+=(30+ws*.8)*u;
  c.fillStyle='#fff6e2';c.font=`700 ${ws*u}px ${FONT}`;lines(c,wl,w/2,q,ws*1.35*u);q+=(wl.length*ws*1.35+16)*u;
  c.fillStyle='#ffe3b8';c.font=`400 ${27*u}px ${FONT}`;lines(c,rl,w/2,q,40*u);
- c.fillStyle='#f0c878';c.font=`400 ${22*u}px ${FONT}`;c.fillText('請眾神喝咖啡　印花樂 × 爐鍋咖啡',w/2,y+H-80*u);c.font=`400 ${16*u}px ${FONT}`;c.fillText('© 2026 印花樂　神明圖像版權為印花樂所有',w/2,y+H-49*u);c.restore()}
+ if(info.qr){ // 下方：左邊落款，右邊 QR code 帶到購物頁
+  const n=info.qr.length,Q=150*u,qx=x+W-44*u-Q,qy=y+H-40*u-Q,m=Q/(n+6);c.fillStyle='#fffaf0';c.fillRect(qx,qy,Q,Q);c.fillStyle='#2a0f08';
+  info.qr.forEach((row,j)=>[...row].forEach((b,i)=>{if(b==='1')c.fillRect(qx+(i+3)*m-.15,qy+(j+3)*m-.15,m+.3,m+.3)}));
+  c.textAlign='left';const tx=x+46*u;c.fillStyle='#ffe9b8';c.font=`700 ${25*u}px ${FONT}`;c.fillText('掃我，請眾神喝咖啡',tx,qy+34*u);c.fillStyle='#f0c878';c.font=`400 ${22*u}px ${FONT}`;c.fillText('印花樂 × 爐鍋咖啡',tx,qy+72*u);c.font=`400 ${16*u}px ${FONT}`;c.fillText('© 2026 印花樂　神明圖像版權為印花樂所有',tx,qy+128*u);
+ }else{c.fillStyle='#f0c878';c.font=`400 ${22*u}px ${FONT}`;c.fillText('請眾神喝咖啡　印花樂 × 爐鍋咖啡',w/2,y+H-80*u);c.font=`400 ${16*u}px ${FONT}`;c.fillText('© 2026 印花樂　神明圖像版權為印花樂所有',w/2,y+H-49*u);}c.restore()}
 // 每一格合成一次：src 為煙霧畫布，fx 為特效畫布，s 為目前畫面狀態
 function frame(src,fx,s){if(recorder?.state==='recording')paint(r,src,fx,s)}
 // 賀卡圖片：同一個畫面放大成 1080×1920 存成 JPEG
