@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>請眾神喝咖啡</title>
+<meta name="claude:search" content="互動動畫：桌上排著 12 包台灣神明咖啡包，點哪一包，那包就冒煙，神明從包裝裡升起來。每位神明有自己的動作、特效和配樂，可以輸入願望，願望化成光字飛向神明，得到一句回應，並做成有配樂的祝福影片和賀卡圖片，可以儲存或傳給朋友。畫面是實景照片加上即時流體煙霧。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:dark;--gold:#f3cf86;--ink:#fff6e2;--red:#b3392f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#0c0b0a;color:var(--ink);font:17px/1.55 "LXGW WenKai TC","Kaiti TC","BiauKai",serif;overflow-x:clip}
+#stage{position:relative;margin:0 auto;overflow:hidden;background:#8f3010;touch-action:manipulation}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fx{pointer-events:none}
+#packs{position:absolute;inset:0;z-index:1;pointer-events:none}.pack{pointer-events:auto;position:absolute;background:none;border:0;padding:0;cursor:pointer;border-radius:6px;-webkit-tap-highlight-color:transparent}
+.tag{position:absolute;left:-14%;right:-14%;top:100%;padding-top:3px;font:700 15px/1.2 "LXGW WenKai TC","Kaiti TC","BiauKai",serif;color:#ffe7b3;text-shadow:0 1px 3px #3a0d02,0 0 6px #3a0d02;text-align:center;white-space:nowrap}
+.tag b{display:none;margin-right:5px;color:#fff6e2}.names .tag{font-size:13px}.names .tag b{display:inline}
+.pack:focus-visible{outline:4px solid var(--red)}
+.top{z-index:2;position:absolute;top:10px;min-height:44px;padding:0 14px;border-radius:22px;border:0;background:#000a;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+#sound{right:10px}#back{left:10px}[hidden]{display:none!important}
+#panel{position:absolute;inset:auto 0 0;padding:52px 20px 18px;text-align:center;background:linear-gradient(#0000,#000b 46%);pointer-events:none}
+#panel>*{pointer-events:auto}
+#who{margin:0 0 2px;font-size:17px;color:var(--gold);text-shadow:0 1px 6px #000}
+#say{margin:0 auto 10px;max-width:22em;font-size:21px;line-height:1.4;font-weight:700;text-shadow:0 1px 10px #000,0 0 24px #000;transition:opacity .4s;text-wrap:balance;white-space:pre-line}
+#form{display:flex;gap:8px;max-width:460px;margin:0 auto}
+#wish{flex:1;height:50px;padding:0 14px;border-radius:8px;border:1px solid var(--gold);background:#120d08d9;color:var(--ink);font:inherit;font-size:17px}
+#wish::placeholder{color:#cbb98f}
+#form button{height:50px;padding:0 22px;border:0;border-radius:8px;background:var(--red);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#copyright{margin:0;font-size:12px;color:#f3dfb4;text-shadow:0 1px 4px #000}
+#note{margin:8px 0 0;font-size:14px;color:#e2d3b0;text-shadow:0 1px 4px #000}
+.ch{position:absolute;left:0;top:0;font-size:34px;line-height:1;font-weight:700;color:#fff3cf;text-shadow:0 0 8px var(--g),0 0 22px var(--g);pointer-events:none;will-change:transform,opacity}
+#gift{z-index:3;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px 20px;background:#120905f2;text-align:center}
+#gift h2{margin:0;font-size:24px;line-height:1.3;color:var(--gold)}
+#clip,#cardImg{height:min(56%,520px);max-width:100%;aspect-ratio:9/16;border-radius:12px;background:#000;border:2px solid var(--gold)}
+#gift .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#gift button{min-height:50px;padding:0 24px;border-radius:8px;border:1px solid var(--gold);background:none;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+#gift #send{background:var(--red);border-color:var(--red);color:#fff}
+#giftNote{margin:0;max-width:24em;font-size:15px;line-height:1.5;color:#e2d3b0}
+.tabs{display:flex;border:1px solid var(--gold);border-radius:8px;overflow:hidden}
+#gift .tabs button{border:0;border-radius:0;min-height:44px;padding:0 26px}
+#gift .tabs [aria-pressed=true]{background:var(--gold);color:#3a1a0c}
+#cardImg{-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+</style></head><body>
+<main id="stage">
+<canvas id="c" role="img" aria-label="紅絨布上排著 12 包神明咖啡包，點選後冒煙，神明從包裝升起"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="packs"></div>
+<button class="top" id="back" hidden>換一位神明</button>
+<button class="top" id="sound" aria-pressed="true">聲音：開</button>
+<div id="panel"><p id="who" hidden></p><p id="say" aria-live="polite">想請哪位神明？點一包咖啡</p>
+<p id="copyright">© 2026 印花樂　神明圖像版權為印花樂所有</p>
+<form id="form" hidden><input id="wish" maxlength="40" autocomplete="off" aria-label="你的願望"><button>許願</button></form>
+<p id="note" hidden>許願後會做成祝福影片和賀卡，按了才會存</p></div>
+<section id="gift" hidden aria-labelledby="giftTitle"><h2 id="giftTitle">祝福做好了</h2>
+<div class="tabs" id="tabs"><button id="tabClip" aria-pressed="true">影片</button><button id="tabCard" aria-pressed="false">賀卡</button></div>
+<video id="clip" playsinline controls loop></video>
+<img id="cardImg" alt="" hidden>
+<div class="row"><button id="send">下載賀卡</button><button id="share">傳給朋友</button><button id="done">請神明回去</button></div>
+<p id="giftNote" aria-live="polite"></p></section>
+</main>
+<script id="common" type="x">#version 300 es
+precision highp float;
+in vec2 v;out vec4 o;
+uniform float t,dt,A;            // 時間、步長、畫面寬高比
+uniform vec4 view;               // 畫面對應的照片範圍（照片像素）
+uniform vec4 art,sp;             // 包裝上圖案的位置、靈魂目前的位置（中心與尺寸）
+uniform vec4 seal;               // 包裝封口線的兩端
+uniform vec3 glowC;uniform float artRot;uniform float rot,kSeal,kArt,kSp,kWish;uniform vec2 wishP;
+uniform sampler2D tSdf;
+vec2 img(vec2 u){return view.xy+vec2(u.x,1.-u.y)*view.zw;}
+float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}
+vec2 localR(vec2 p,vec4 r,float w){vec2 d=p-r.xy;float c=cos(w),s=sin(w);return mat2(c,-s,s,c)*d/r.zw+.5;}
+vec2 local(vec2 p,vec4 r){return localR(p,r,rot);}
+float sdf(vec2 u){vec2 q=clamp(u,0.,1.);return (texture(tSdf,q).r-.5)*2.-length(u-q)*2.;} // 正值在身體內
+float seg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));}
+</script>
+<script id="fAdv" type="x">uniform sampler2D tV,tS;uniform float fade,fade2;
+void main(){vec2 u=v-dt*texture(tV,v).xy/vec2(A,1.);o=texture(tS,u)*vec4(fade,fade2,fade,1.);
+ vec2 e=smoothstep(vec2(0),vec2(.02),v)*smoothstep(vec2(0),vec2(.02),1.-v);o*=e.x*e.y;}</script>
+<script id="fForce" type="x">uniform sampler2D tV,tD;uniform vec2 px;uniform vec4 ptr;
+float cu(vec2 u){return texture(tV,u+vec2(px.x,0)).y-texture(tV,u-vec2(px.x,0)).y-texture(tV,u+vec2(0,px.y)).x+texture(tV,u-vec2(0,px.y)).x;}
+void main(){vec2 w=texture(tV,v).xy;vec4 d=texture(tD,v);vec2 p=img(v);
+ w.y+=dt*(.17*min(d.r,1.6)+.25*d.g);
+ float c=cu(v);vec2 g=vec2(abs(cu(v+vec2(0,px.y)))-abs(cu(v-vec2(0,px.y))),abs(cu(v-vec2(px.x,0)))-abs(cu(v+vec2(px.x,0))));
+ w+=dt*7.*c*g/(length(g)+1e-4)*vec2(1,1)*.6;
+ w+=dt*.22*min(d.r,1.)*(vec2(ns(v*vec2(A,1.)*7.+vec2(0,-t*.5)),ns(v*vec2(A,1.)*7.+vec2(9.,-t*.4)))-.5);
+ float s=exp(-pow(seg(p,seal.xy,seal.zw)/11.,2.));w.y+=dt*s*kSeal*1.6*ns(vec2(p.x*.035,t*2.));
+ vec2 q=(v-ptr.xy)*vec2(A,1.);w+=ptr.zw*exp(-dot(q,q)/.0016);
+ w*=exp(-dt*.5);o=vec4(clamp(w,-1.5,1.5),0,1);}</script>
+<script id="fSrc" type="x">uniform sampler2D tD;
+void main(){vec4 d=texture(tD,v);vec2 p=img(v);
+ float s=exp(-pow(seg(p,seal.xy,seal.zw)/7.,2.))*smoothstep(.35,.8,ns(vec2(p.x*.04,t*1.7)));
+ d.r+=dt*s*kSeal*30.;d.g+=dt*s*kSeal*3.;
+ float a=smoothstep(-.02,.1,sdf(localR(p,art,artRot)))*smoothstep(.45,.8,ns(p*.035+vec2(0,t*2.)));
+ d.r+=dt*a*kArt*6.;d.g+=dt*a*kArt*1.;
+ vec2 u=local(p,sp);float e=sdf(u);
+ float b=exp(-pow(e/.07,2.))*smoothstep(.5,.85,ns(p*.026+vec2(3.,t*1.5)))*(.25+1.6*smoothstep(.55,1.,u.y));
+ d.r+=dt*b*kSp*8.;d.g+=dt*b*kSp*.35;
+ float w=exp(-pow(length(p-wishP)/32.,2.));d.g+=dt*w*kWish*3.;d.r+=dt*w*kWish*1.2;
+ o=min(d,vec4(3.));}</script>
+<script id="fDiv" type="x">uniform sampler2D tV;uniform vec2 px;
+void main(){o=vec4(.5*(texture(tV,v+vec2(px.x,0)).x-texture(tV,v-vec2(px.x,0)).x+texture(tV,v+vec2(0,px.y)).y-texture(tV,v-vec2(0,px.y)).y),0,0,1);}</script>
+<script id="fJac" type="x">uniform sampler2D tP,tQ;uniform vec2 px;
+void main(){o=vec4((texture(tP,v+vec2(px.x,0)).r+texture(tP,v-vec2(px.x,0)).r+texture(tP,v+vec2(0,px.y)).r+texture(tP,v-vec2(0,px.y)).r-texture(tQ,v).r)*.25,0,0,1);}</script>
+<script id="fGrad" type="x">uniform sampler2D tP,tV;uniform vec2 px;
+void main(){vec2 w=texture(tV,v).xy-.5*vec2(texture(tP,v+vec2(px.x,0)).r-texture(tP,v-vec2(px.x,0)).r,texture(tP,v+vec2(0,px.y)).r-texture(tP,v-vec2(0,px.y)).r);o=vec4(w,0,1);}</script>
+<script id="fIdle" type="x">uniform sampler2D tPhoto;uniform vec4 hint;
+void main(){vec2 p=img(v);vec3 b=texture(tPhoto,p/vec2(1000.,2200.),-.4).rgb;b*=b;b*=1.+hint.w*.5*exp(-dot(p-hint.xy,p-hint.xy)/(hint.z*hint.z));o=vec4(sqrt(b),1);}</script>
+<script id="fShow" type="x">uniform sampler2D tD,tPhoto,tCol,tNor;
+uniform float dark,rev,eye,pulse,hollow,flash;uniform vec2 tilt,shake;uniform vec4 pack,beard,hint;uniform float tail;uniform vec4 z[3],m[3];
+vec2 swing(vec2 u){vec2 o=vec2(0);for(int i=0;i<3;i++){vec2 d=(u-z[i].xy)*sp.zw/(z[i].z*sp.z);o+=m[i].xy*exp(-dot(d,d))*vec2(sin(t*m[i].z+u.y*7.+float(i)*1.9),sin(t*m[i].z*1.1+u.x*5.+float(i)*1.3));}return o;}
+vec2 dye(vec2 u){vec2 w=vec2(fbm(u*vec2(A,1.)*16.+vec2(0,-t*.35)),fbm(u*vec2(A,1.)*16.+vec2(7.,-t*.3)))-.47;return texture(tD,u+w*.022).rg;}
+void main(){
+ vec2 p=img(v),pp=p;
+ vec2 inP=smoothstep(pack.xy-2.,pack.xy+4.,p)*smoothstep(pack.zw+2.,pack.zw-4.,p);float onP=inP.x*inP.y;
+ pp+=shake*onP;
+ vec3 base=texture(tPhoto,pp/vec2(1000.,2200.),dark*1.6*(1.-onP)-.4*(1.-dark)).rgb;base*=base;
+ base*=1.+hint.w*.5*exp(-dot(p-hint.xy,p-hint.xy)/(hint.z*hint.z));
+ // 靈魂離開後，包裝上的圖案變成空洞的剪影
+ float am=smoothstep(-.03,.03,sdf(localR(pp,art,artRot)));
+ vec3 hol=vec3(.012,.013,.015)+glowC*.09*fbm(p*.03+vec2(0,t*.6))*2.;
+ base=mix(base,hol,am*hollow*.93);
+ float sealD=seg(p,seal.xy,seal.zw);
+ vec3 gold=glowC;
+ // 環境變暗，只剩封口與靈魂的光照著桌面
+ vec3 lit=base*mix(vec3(1.),vec3(.03,.038,.06),dark);
+ float ls=(kSeal*.8+flash*2.)*exp(-sealD/95.);
+ float lp=rev*(.3+pulse*.7)*exp(-length((p-sp.xy)*vec2(1.,.8))/430.);
+ lit+=base*gold*(ls*1.5+lp*1.5)*(.9+.1*ns(vec2(t*9.,1.)));
+ lit+=gold*onP*.35*exp(-sealD/6.)*(kSeal+flash*3.)*(.5+ns(vec2(p.x*.08,t*3.)));
+ // 身後的光輪
+ vec2 hc=p-(sp.xy-vec2(0.,.22)*sp.zw);float hr=length(hc)/sp.w,ha=atan(hc.y,hc.x);
+ float ray=.45+.55*ns(vec2(ha*9.+t*.12,t*.25))*ns(vec2(ha*23.-t*.2,3.))*2.;
+ lit+=gold*rev*rev*(1.+pulse*1.6)*(.34*exp(-hr*3.4)*ray+.2*exp(-pow((hr-.36)/.012,2.))*smoothstep(.1,.5,rev));
+ // 煙：往光源方向取樣算遮蔽，做出厚度
+ vec2 d=dye(v);vec2 ld=normalize(vec2(img(v).x<sp.x?.35:-.35,-1.))*vec2(1./A,1.);float sh=0.;
+ for(int i=1;i<5;i++)sh+=texture(tD,v+ld*.012*float(i)).r;
+ float li=exp(-sh*.55);
+ vec3 sc=mix(vec3(.05,.065,.085),vec3(.52,.5,.46),li)*(.45+.55*rev+.4*pulse)+gold*(d.g*1.1+.4*ls*li);
+ sc=mix(vec3(.75),sc,smoothstep(0.,.5,dark));
+ float sa=1.-exp(-d.r*1.5);
+ vec3 col=mix(lit,sc,sa*.88);
+ // 靈魂
+ vec2 u=local(p,sp);
+ if(rev>.001&&u.x>-.4&&u.x<1.4&&u.y>-.3&&u.y<1.4){
+  float low=smoothstep(.62,1.05,u.y);
+  vec2 wv=vec2(fbm(u*vec2(4.,3.)+vec2(0,t*.5)),fbm(u*vec2(4.,3.)+vec2(5.,t*.45)))-.47;
+  vec2 dq=wv*(.008+.15*low*low*tail+.35*(1.-rev)*(1.-rev))+swing(u)*rev;dq.x+=low*.025*tail*sin(u.y*9.-t*1.7);
+  vec2 q=u+dq;for(int i=0;i<3;i++)q=u+dq-tilt*(texture(tNor,q).b-.45)*.07;
+  float e=sdf(q);
+  float n=fbm(q*6.+vec2(0,t*.3));
+  float th=rev*1.5-.25-(1.-q.y)*.2,burn=smoothstep(th-.16,th,n)*smoothstep(th+.02,th,n);
+  float a=smoothstep(-.012,.03,e)*smoothstep(th,th-.07,n);
+  a*=1.-smoothstep(.15,.75,(low+(n-.5)*1.8*low)*tail);
+  vec3 nr=texture(tNor,q).rgb*2.-1.;nr.z=sqrt(max(.05,1.-dot(nr.xy,nr.xy)));
+  vec3 k=texture(tCol,q).rgb;float mx=max(k.r,max(k.g,k.b)),mn=min(k.r,min(k.g,k.b));
+  float metal=smoothstep(.25,.45,k.r-k.b)*smoothstep(.45,.6,k.r)*smoothstep(.22,.4,k.g)*.55;k*=k;
+  vec2 bq=(q-beard.xy)*sp.zw/(beard.z*sp.z+.0001);float hair=beard.w*smoothstep(1.1,.7,length(bq))*(smoothstep(.2,.1,sqrt(mx*mx))+smoothstep(.6,.8,mn)*.5)*step(.0,q.y);
+  float st=ns(vec2((q.x-beard.x)*(120.-60.*q.y)+sin(q.y*10.)*2.+wv.x*20.,q.y*5.-t*.15));
+  nr.x+=hair*(st-.5)*1.5;nr=normalize(nr);
+  vec3 L1=normalize(vec3(-.55,-.6,.6)),L2=normalize(vec3(.5,.85,.35));
+  float d1=max(dot(nr,L1),0.),d2=max(dot(nr,L2),0.),rim=pow(1.-nr.z,2.);
+  float s1=pow(max(dot(nr,normalize(L1+vec3(0,0,1))),0.),metal>.5?22.:40.);
+  vec3 g=k*(.3+.95*d1*vec3(1.,.93,.82)+.45*d2*gold)+s1*mix(vec3(.12),vec3(1.3,.85,.4),metal)+rim*vec3(.35,.24,.12)*(1.+pulse);
+  g+=hair*(st*st)*.09*vec3(1.,.85,.65)*(d1+.3);
+  float cr=smoothstep(.05,.0,abs(e-.02));g+=gold*cr*.4*(1.+pulse);
+  g+=eye*k*.12;
+  g+=k*pulse*.7+gold*pulse*.06;
+  g+=gold*burn*2.;
+  float tr=.96-.1*n;
+  col=mix(col,g,a*tr);
+  col+=gold*rev*rev*rev*(1.-a)*(.42+.5*pulse)*exp(-max(-e,0.)*13.)*(.4+.9*n)*(1.-low*.8);
+  // 身前的薄煙
+  float fr=sa*(.13+.6*low);col=mix(col,sc,fr*a);
+ }
+ // 火星
+ vec2 g2=p/25.;g2.y+=t*(2.2+h1(vec2(floor(g2.x),1.))*2.);g2.x+=sin(p.y*.012+t)*.6;vec2 id=floor(g2);
+ float sk=step(.955,h1(id))*smoothstep(.13,.0,length(fract(g2)-.5-(vec2(h1(id+2.),h1(id+5.))-.5)*.6));
+ col+=gold*sk*(rev+kSeal*.5)*1.4*exp(-abs(p.x-sp.x)/360.)*step(p.y,pack.w);
+ col+=gold*flash*.25*exp(-sealD/300.);
+ vec2 c=v-.5;col*=1.-dark*.7*smoothstep(.3,.8,length(c));
+ col=mix(col,col*(1.+col*.25)/(1.+col*.75),dark);
+ o=vec4(sqrt(max(col,0.))+(h1(v*917.+fract(t))-.5)*.02*dark,1);}</script>
+<script src="board.js"></script>
+<script src="gods-info.js"></script>
+<script src="music.js"></script>
+<script src="effects.js"></script>
+<script src="video.js"></script>
+<script src="main.js"></script>
+<script src="gods.js" async></script>
+</body></html>
