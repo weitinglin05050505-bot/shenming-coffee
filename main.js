@@ -74,7 +74,7 @@ const noteText=note.textContent;
 wish.addEventListener('input',()=>{note.textContent=noteText});
 function go(p){phase=p;pt=0;note.textContent=noteText;form.hidden=note.hidden=back.hidden=p!=='ask';who.hidden=p==='idle';$('copyright').hidden=p!=='idle';$('panel').classList.toggle('idle',p==='idle');$('panel').hidden=p==='card'||p==='gift';$('gift').hidden=p!=='gift';$('sound').hidden=p==='gift';for(const b of packBtn)b.style.display=p==='idle'?'':'none'}
 async function summon(i){if(phase!=='idle'||busy)return;busy=true;audio();speak('煙起，神明將至……');try{await pick(i)}catch(e){busy=false;speak('圖片沒有載入成功，請再點一次');return}
- busy=false;godT=0;who.textContent=G.name;wish.placeholder=G.hint;go('rise');try{document.fonts?.load(`700 40px ${blessingVideo.FONT}`,prayTitle()+blessingVideo.COVER);document.fonts?.load(`400 27px ${blessingVideo.FONT}`,blessingVideo.COVER)}catch(e){} // 標題字型先載好，封面第一格才不會是備用字體
+ busy=false;godT=0;who.textContent=G.name;wish.placeholder=G.hint;go('rise');try{document.fonts?.load(`700 40px ${blessingVideo.FONT}`,videoTitle()+blessingVideo.COVER);document.fonts?.load(`400 27px ${blessingVideo.FONT}`,blessingVideo.COVER)}catch(e){} // 標題字型先載好，封面第一格才不會是備用字體
  if(ac){godMusic.gong();godMusic.whoosh(5);godMusic.start(i,ac.currentTime+1.4)}}
 $('packs').onclick=e=>{const b=e.target.closest('.pack');if(b)summon(+b.dataset.i)};
 function leave(s){go('leave');speak(s);if(ac){godMusic.stop(3.5);godMusic.whoosh(4,.16)}}
@@ -98,12 +98,12 @@ function sendWish(s){wishText=s;
 let saver=null;(async()=>{try{saver=await window.claude?.use?.('downloads')??null}catch(e){}if(phase==='gift')giftButtons()})(); // 在 Claude 頁面內存檔用
 const framed=window.self!==window.top;
 let mode='clip',cardUrl='',cardBlob=null; // mode：目前看的是影片或賀卡
-const giftFile=()=>{const f=mode==='clip'?blob:cardBlob,ext=mode==='card'?'jpg':f.type.includes('mp4')?'mp4':'webm';return new File([f],`送您一份${G.name}的祝福.${ext}`,{type:f.type})};
+const giftFile=(m=mode)=>{const f=m==='clip'?blob:cardBlob,ext=m==='card'?'jpg':f.type.includes('mp4')?'mp4':'webm';return new File([f],`送您一份${G.name}的祝福.${ext}`,{type:f.type})};
 const canShare=()=>{try{return!framed&&!!navigator.canShare?.({files:[giftFile()]})}catch(e){return false}};
 // 依照所在環境決定按鈕：能直接分享、能存檔、或都不行
-function giftButtons(){if(received){$('tabs').hidden=$('clip').hidden=$('send').hidden=$('link').hidden=true;$('cardImg').hidden=false;$('giftNote').textContent='';return}
+function giftButtons(){if(received){$('tabs').hidden=$('clip').hidden=$('send').hidden=$('link').hidden=$('video').hidden=true;$('cardImg').hidden=false;$('giftNote').textContent='';return}
  const card=mode==='card',share=canShare(),can=share||saver||!framed,what=card?'賀卡':'影片';
- $('tabClip').setAttribute('aria-pressed',!card);$('tabCard').setAttribute('aria-pressed',card);$('clip').hidden=card;$('cardImg').hidden=!card;$('tabs').hidden=!blob;
+ $('tabClip').setAttribute('aria-pressed',!card);$('tabCard').setAttribute('aria-pressed',card);$('clip').hidden=card;$('cardImg').hidden=!card;$('tabs').hidden=$('video').hidden=!blob;
  $('send').hidden=!can;$('send').textContent=`下載${what}`;
  $('giftNote').textContent=card?(can?'祝福連結裡帶著願望，拿到的人都看得到':'長按賀卡，就能存到相簿或傳給想祝福的人（電腦請按右鍵另存圖片）'):can?'祝福連結裡帶著願望，拿到的人都看得到':'這個連結不能直接存影片。可以改存賀卡，或用手機的螢幕錄影錄下來'}
 function setMode(m){mode=m;if(m==='card')$('clip').pause();else $('clip').play().catch(()=>{});giftButtons()}
@@ -129,9 +129,13 @@ function openShareBox(text,url){const t=encodeURIComponent(`${text}\n${url}`);
  $('toCopy').onclick=async()=>{try{await navigator.clipboard.writeText(`${text}\n${url}`);giftMsg('連結已複製')}catch(e){giftMsg(url)}shareBox.close()};
  shareBox.showModal()}
 shareBox.onclick=e=>{if(e.target===shareBox||e.target.closest('a,#shareClose'))shareBox.close()};
-$('link').onclick=async()=>{const url=blessingUrl(),text=`${prayTitle()}。我在印花樂「請眾神喝咖啡」幫您許了願，是一段 10 秒小動畫`;
- if(navigator.share){try{await navigator.share({title:prayTitle(),text,url});giftMsg('祝福連結送出去了');return}catch(e){if(e.name==='AbortError')return}}
+$('link').onclick=async()=>{const url=blessingUrl(),text=`${prayTitle()}\n這是印花樂「請眾神喝咖啡」的一段小動畫`;
+ if(navigator.share){try{await navigator.share({text:`${text}\n${url}`});giftMsg('祝福連結送出去了');return}catch(e){if(e.name==='AbortError')return}}
  openShareBox(text,url)};
+// 分享影片：只傳影片檔和一句話，不帶連結；不能直接傳檔案的環境改成先下載
+$('video').onclick=async()=>{const f=giftFile('clip');let ok=false;try{ok=!!navigator.canShare?.({files:[f]})}catch(e){}
+ if(ok){try{await navigator.share({files:[f],text:videoTitle()});giftMsg('影片送出去了');return}catch(e){if(e.name==='AbortError')return}}
+ setMode('clip');await $('send').onclick();if($('giftNote').textContent==='影片已下載')giftMsg('這裡不能直接分享影片，已先幫您下載，再傳給朋友就可以')};
 $('buy').href=LINKS.shop;
 $('open').onclick=()=>{$('gate').hidden=true;TIME=TIME_SLOW;replyAt[received.i]=received.r;summon(received.i)};
 addEventListener('hashchange',()=>{if(decodeBlessing(location.hash))location.reload()});
@@ -188,10 +192,11 @@ function tick(d){T+=d;capT+=d;godT+=d;const p0=pt;pt+=phase==='rise'?d*1.25:d;co
  const amt=phase==='idle'?0:phase==='rise'?ss(5,7,pt):phase==='leave'?1-ss(0,1.6,pt):1;
  if(amt>.03){fx.setTransform(z,0,0,z,0,0);godEffects.draw(fx,G.fx,calm?2:godT,{x:500,y:view[3]*.375,w:sh*ar,h:sh},amt,pulse)}}
 const prayTitle=()=>`送您一份${G.name}的祝福`;
+const videoTitle=()=>`送您一份來自${G.name}的祝福`; // 影片封面與分享影片時附的文字
 const cardInfo=()=>({god:G.name,wish:wishText,reply:answer,qr:LINKS.qr});
 // 畫面畫完後，同一格合成到影片，再把賀卡疊到螢幕上
 function afterTick(){const a=phase==='card'?ss(0,.7,pt):0;
- const shot={title:prayTitle(),titleA:phase==='send'?1-ss(TIME.hold-.3,TIME.hold+.2,pt):0, // 標題只出現在封面，願望起飛就淡出
+ const shot={title:videoTitle(),titleA:phase==='send'?1-ss(TIME.hold-.3,TIME.hold+.2,pt):0, // 標題只出現在封面，願望起飛就淡出
   W,H,chars,god:G.name,caption,captionA:phase==='card'?1-ss(0,.4,pt):ss(.1,.6,capT),glow:stage.style.getPropertyValue('--g'),card:a,info:a?cardInfo():null};
  if(phase==='send')cardUrl='';
  if(wantRecord&&phase==='send'){wantRecord=false;blessingVideo.start(ac&&godMusic.stream(),[cv,fxCv,shot])}

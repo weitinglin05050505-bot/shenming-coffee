@@ -18,7 +18,7 @@ const COVER_TOP='印花樂 × 爐鍋咖啡　神明咖啡',COVER_END='10 秒祝�
 function drawCover(c,text,a){c.save();
  // 整張提亮成溫暖的金紅色，避免縮圖看起來又暗又可怕
  c.globalCompositeOperation='screen';c.globalAlpha=a;const g=c.createRadialGradient(VW/2,430,60,VW/2,560,820);g.addColorStop(0,'#8a5a26');g.addColorStop(.55,'#7a2f18');g.addColorStop(1,'#5a1a10');c.fillStyle=g;c.fillRect(0,0,VW,VH);c.globalCompositeOperation='source-over';
- const x=50,y=786,w=VW-100,h=316,m=text.lastIndexOf('送您一份')+4,l1=text.slice(0,m),l2=text.slice(m);c.textAlign='center';c.textBaseline='middle';
+ const x=50,y=786,w=VW-100,h=316,m=text.indexOf('來自')+2,l1=text.slice(0,m),l2=text.slice(m);c.textAlign='center';c.textBaseline='middle';
  c.shadowColor='#0008';c.shadowBlur=30;c.fillStyle='#b5301f';c.beginPath();c.roundRect?c.roundRect(x,y,w,h,20):c.rect(x,y,w,h);c.fill();c.shadowBlur=0;
  c.strokeStyle='#f6d48c';c.lineWidth=4;c.strokeRect(x+12,y+12,w-24,h-24);c.lineWidth=1.5;c.strokeRect(x+20,y+20,w-40,h-40);
  c.fillStyle='#ffe3a6';c.font=`700 27px ${FONT}`;c.fillText(COVER_TOP,VW/2,y+56);
