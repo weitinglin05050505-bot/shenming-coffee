@@ -13,10 +13,18 @@ function balance(c,text,maxW){const n=wrap(c,text,maxW).length;if(n===1)return[t
  const parts=text.split(/(?<=[，。？！、；,!?])/);if(parts.length>1){const out=[];for(const p of parts){const l=out.length-1;if(l>=0&&parts.length>n&&c.measureText(out[l]+p).width<=maxW)out[l]+=p;else out.push(p)}if(out.length<=n&&out.every(p=>c.measureText(p).width<=maxW))return out}
  let w=maxW;while(w>120&&wrap(c,text,w-12).length===n)w-=12;return wrap(c,text,w)}
 function lines(c,arr,x,y,lh){arr.forEach((s,i)=>c.fillText(s,x,y+i*lh))}
-// 上方標題匾額：收到的人看封面就知道是誰替他祈求
-function drawTitle(c,text,a){c.save();c.globalAlpha=a;c.textAlign='center';c.textBaseline='middle';let fs=56;do{c.font=`700 ${fs}px ${FONT}`;fs-=2}while(c.measureText(text).width>600);
- const w=c.measureText(text).width+92,h=118,x=(VW-w)/2,y=34;c.shadowColor='#000a';c.shadowBlur=24;c.fillStyle='#8f2b20';c.beginPath();c.roundRect?c.roundRect(x,y,w,h,14):c.rect(x,y,w,h);c.fill();c.shadowBlur=0;
- c.strokeStyle='#f0c878';c.lineWidth=3;c.strokeRect(x+9,y+9,w-18,h-18);c.lineWidth=1.2;c.strokeRect(x+15,y+15,w-30,h-30);c.fillStyle='#ffe9b8';c.fillText(text,VW/2,y+h/2+2);c.restore()}
+// 影片封面：LINE 等聊天室只顯示影片中間一段（約上下各裁掉 150），正中央又有播放鍵，所以文字放在播放鍵下方的安全範圍
+const COVER_TOP='印花樂 × 爐鍋咖啡　神明咖啡',COVER_END='10 秒祝福小動畫，有音樂';
+function drawCover(c,text,a){c.save();
+ // 整張提亮成溫暖的金紅色，避免縮圖看起來又暗又可怕
+ c.globalCompositeOperation='screen';c.globalAlpha=a;const g=c.createRadialGradient(VW/2,430,60,VW/2,560,820);g.addColorStop(0,'#8a5a26');g.addColorStop(.55,'#7a2f18');g.addColorStop(1,'#5a1a10');c.fillStyle=g;c.fillRect(0,0,VW,VH);c.globalCompositeOperation='source-over';
+ const x=50,y=786,w=VW-100,h=316,m=text.lastIndexOf('送您一份')+4,l1=text.slice(0,m),l2=text.slice(m);c.textAlign='center';c.textBaseline='middle';
+ c.shadowColor='#0008';c.shadowBlur=30;c.fillStyle='#b5301f';c.beginPath();c.roundRect?c.roundRect(x,y,w,h,20):c.rect(x,y,w,h);c.fill();c.shadowBlur=0;
+ c.strokeStyle='#f6d48c';c.lineWidth=4;c.strokeRect(x+12,y+12,w-24,h-24);c.lineWidth=1.5;c.strokeRect(x+20,y+20,w-40,h-40);
+ c.fillStyle='#ffe3a6';c.font=`700 27px ${FONT}`;c.fillText(COVER_TOP,VW/2,y+56);
+ c.fillStyle='#fff8e8';let f1=48;do{c.font=`700 ${f1}px ${FONT}`;f1-=2}while(c.measureText(l1).width>w-90);c.fillText(l1,VW/2,y+117);
+ let fs=74;do{c.font=`700 ${fs}px ${FONT}`;fs-=2}while(c.measureText(l2).width>w-90);c.fillText(l2,VW/2,y+192);
+ c.fillStyle='#ffe3a6';c.font=`400 27px ${FONT}`;c.fillText(COVER_END,VW/2,y+264);c.restore()}
 // 結尾賀卡：畫面與影片共用，w、h 為畫布尺寸
 function drawCard(c,w,h,a,info){if(a<=0)return;const u=w/720;c.save();c.globalAlpha=a;c.textAlign='center';c.textBaseline='middle';
  c.font=`700 ${44*u}px ${FONT}`;const wish=wrap(c,info.wish,560*u);const ws=wish.length>3?36:44;c.font=`700 ${ws*u}px ${FONT}`;const wl=balance(c,info.wish,570*u);
@@ -39,11 +47,11 @@ function snapshot(src,fx,s){const c=document.createElement('canvas');c.width=108
 function paint(r,src,fx,s){
  const k=Math.max(VW/s.W,VH/s.H),dw=s.W*k,dh=s.H*k,ox=(VW-dw)/2,oy=(VH-dh)*.35;
  r.globalAlpha=1;r.drawImage(src,ox,oy,dw,dh);r.drawImage(fx,ox,oy,dw,dh);
- r.textAlign='center';r.textBaseline='middle';
- for(const c of s.chars){if(c.a<=.01)continue;r.save();r.globalAlpha=c.a;r.translate(ox+c.px*k,oy+c.py*k);r.scale(c.z*k,c.z*k);r.font=`700 34px ${FONT}`;r.shadowColor=s.glow;r.shadowBlur=22*k;r.fillStyle='#fff3cf';r.fillText(c.ch,0,0);r.fillText(c.ch,0,0);r.restore()}
- if(s.captionA>.01){const g=r.createLinearGradient(0,VH-330,0,VH);g.addColorStop(0,'#0000');g.addColorStop(.55,'#000b');r.globalAlpha=s.captionA;r.fillStyle=g;r.fillRect(0,VH-330,VW,330);
+ r.textAlign='center';r.textBaseline='middle';const capA=s.captionA*(1-(s.titleA||0));
+ for(const c of s.chars){const ca=c.a*(1-(s.titleA||0));if(ca<=.01)continue;r.save();r.globalAlpha=ca;r.translate(ox+c.px*k,oy+c.py*k);r.scale(c.z*k,c.z*k);r.font=`700 34px ${FONT}`;r.shadowColor=s.glow;r.shadowBlur=22*k;r.fillStyle='#fff3cf';r.fillText(c.ch,0,0);r.fillText(c.ch,0,0);r.restore()}
+ if(capA>.01){const g=r.createLinearGradient(0,VH-330,0,VH);g.addColorStop(0,'#0000');g.addColorStop(.55,'#000b');r.globalAlpha=capA;r.fillStyle=g;r.fillRect(0,VH-330,VW,330);
   r.shadowColor='#000';r.shadowBlur=14;r.font=`700 38px ${FONT}`;const L=wrap(r,s.caption,650);r.fillStyle='#fff6e2';lines(r,L,VW/2,VH-70-(L.length-1)*54,54);r.font=`400 30px ${FONT}`;r.fillStyle='#f3cf86';r.fillText(s.god,VW/2,VH-70-L.length*54);r.shadowBlur=0;r.globalAlpha=1}
- if(s.titleA>.01)drawTitle(r,s.title,s.titleA);
+ if(s.titleA>.01)drawCover(r,s.title,s.titleA);
  if(s.card)drawCard(r,VW,VH,s.card,s.info)}
 function start(audioStream,first){if(!supported())return false;try{cancel();chunks=[];mime=pickMime();first&&paint(r,...first); // 先畫好完整的第一格，當作分享時的封面，避免封面是黑的
 
@@ -53,5 +61,5 @@ function stop(){return new Promise(ok=>{const m=recorder;if(!m||m.state==='inact
  m.onstop=()=>{clearTimeout(end);m.stream.getTracks().forEach(t=>t.stop());recorder=null;const type=(m.mimeType||mime).split(';')[0];ok(chunks.length?new Blob(chunks,{type}):null);chunks=[]};m.stop()})}
 function cancel(){if(recorder&&recorder.state!=='inactive'){recorder.onstop=null;recorder.stop();recorder.stream.getTracks().forEach(t=>t.stop())}recorder=null;chunks=[]}
 const pause=h=>{try{if(recorder)h?recorder.state==='recording'&&recorder.pause():recorder.state==='paused'&&recorder.resume()}catch(e){}};
-return{snapshot,supported,start,stop,cancel,frame,pause,drawCard,FONT}
+return{COVER:COVER_TOP+COVER_END,snapshot,supported,start,stop,cancel,frame,pause,drawCard,FONT}
 })();
